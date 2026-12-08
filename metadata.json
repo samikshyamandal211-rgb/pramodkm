@@ -1,0 +1,6 @@
+{
+  "name": "Research Flash AI",
+  "description": "Historical European Roulette research calculator, statistical analysis, mirror & family 12-window engine, simulation lab, and AI assistant.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
