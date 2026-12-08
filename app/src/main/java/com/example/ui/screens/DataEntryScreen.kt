@@ -128,6 +128,32 @@ fun DataEntryScreen(
         }
     }
 
+    val pdfExportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/pdf")
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                val file = viewModel.generatePdfReport(context)
+                context.contentResolver.openOutputStream(uri)?.use { out ->
+                    file.inputStream().use { it.copyTo(out) }
+                }
+                viewModel.notifyExportSuccess("PDF Report")
+            }
+        }
+    }
+
+    val zipExportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/zip")
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                context.contentResolver.openOutputStream(uri)?.use { out ->
+                    viewModel.writeResearchZipBundle(context, out)
+                }
+            }
+        }
+    }
+
     val filteredSpins = remember(state.spins, searchQuery) {
         val reversed = state.spins.reversed()
         if (searchQuery.isBlank()) reversed
@@ -283,21 +309,15 @@ fun DataEntryScreen(
                             Spacer(Modifier.width(4.dp))
                             Text(strings.importCsv)
                         }
-                        Button(onClick = {
-                            scope.launch {
-                                val file = viewModel.generatePdfReport(context)
-                                val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
-                                val intent = Intent(Intent.ACTION_SEND).apply {
-                                    type = "application/pdf"
-                                    putExtra(Intent.EXTRA_STREAM, uri)
-                                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                                }
-                                context.startActivity(Intent.createChooser(intent, "Share Research PDF Report"))
-                            }
-                        }) {
+                        Button(onClick = { pdfExportLauncher.launch("research_flash_report.pdf") }) {
                             Icon(Icons.Default.PictureAsPdf, contentDescription = null)
                             Spacer(Modifier.width(4.dp))
                             Text(strings.exportPdf)
+                        }
+                        Button(onClick = { zipExportLauncher.launch("research_flash_bundle.zip") }) {
+                            Icon(Icons.Default.FileDownload, contentDescription = null)
+                            Spacer(Modifier.width(4.dp))
+                            Text("Export ZIP")
                         }
                         OutlinedButton(onClick = { jsonBackupLauncher.launch("research_flash_backup.json") }) {
                             Text(strings.backupJson)

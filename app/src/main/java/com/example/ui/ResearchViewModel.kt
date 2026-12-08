@@ -382,6 +382,30 @@ class ResearchViewModel(application: Application) : AndroidViewModel(application
         )
     }
 
+    suspend fun writeResearchZipBundle(context: Context, outputStream: java.io.OutputStream) = withContext(Dispatchers.IO) {
+        val csvBytes = exportCsvText().toByteArray()
+        val jsonBytes = exportBackupJsonText().toByteArray()
+        val pdfFile = generatePdfReport(context)
+        java.util.zip.ZipOutputStream(outputStream).use { zip ->
+            zip.putNextEntry(java.util.zip.ZipEntry("research_flash_spins.csv"))
+            zip.write(csvBytes)
+            zip.closeEntry()
+
+            zip.putNextEntry(java.util.zip.ZipEntry("research_flash_backup.json"))
+            zip.write(jsonBytes)
+            zip.closeEntry()
+
+            zip.putNextEntry(java.util.zip.ZipEntry("research_flash_report.pdf"))
+            pdfFile.inputStream().use { it.copyTo(zip) }
+            zip.closeEntry()
+        }
+        _statusMessage.value = "Saved ZIP research bundle (CSV + JSON + PDF)."
+    }
+
+    fun notifyExportSuccess(label: String) {
+        _statusMessage.value = "Exported $label successfully."
+    }
+
     fun runWalkForwardBacktest() {
         viewModelScope.launch(Dispatchers.IO) {
             val count = repository.runAndPersistWalkForwardBacktest()
